@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kasir Laundry Kiloan Terintegrasi</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      background: var(--card); padding: 18px 24px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.3rem; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+    .arch-badge {
+      background: #eff6ff; color: var(--primary-dark); border: 1px solid #bfdbfe;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    }
+    .grid { display: grid; grid-template-columns: 330px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
+    .tag { font-size: 0.72rem; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+    .tag-cloud { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .tag-local { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin: 10px 0 5px; }
+    input, select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.9rem; background: #fff;
+    }
+    .est-box {
+      margin-top: 12px; padding: 10px 12px; background: #f8fafc;
+      border: 1px dashed #cbd5e1; border-radius: 8px; font-size: 0.9rem;
+    }
+    button {
+      cursor: pointer; border: none; border-radius: 8px; padding: 9px 14px;
+      font-weight: 600; font-size: 0.86rem; transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 14px; padding: 11px; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; padding: 6px 10px; font-size: 0.78rem; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 6px 10px; font-size: 0.78rem; }
+    .btn-ghost { background: #e2e8f0; color: var(--text); padding: 6px 10px; font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .pill-lunas { background: #dcfce7; color: #166534; }
+    .pill-belum { background: #fee2e2; color: #991b1b; }
+    select.status-select { padding: 4px 6px; font-size: 0.8rem; width: auto; }
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 0.88rem; display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.18); max-width: 380px; z-index: 99;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      display: none; align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal { background: #fff; padding: 22px; border-radius: 12px; width: 92%; max-width: 380px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Sistem Kasir Laundry Kiloan</h1>
+        <p>Integrasi Service Lokal (SQLite) &amp; Cloud Service (Vercel + Supabase PostgreSQL)</p>
+      </div>
+      <span class="arch-badge">REST API: GET &bull; POST &bull; PUT &bull; DELETE</span>
+    </header>
+
+    <div class="grid">
+      <!-- Form Input Order Baru (POST ke Vercel via Lokal) -->
+      <div class="card">
+        <h2>Input Order Baru <span class="tag tag-cloud">POST &rarr; Cloud</span></h2>
+        <form id="orderForm">
+          <label>Nama Pelanggan</label>
+          <input type="text" id="nama" placeholder="Contoh: Arga Saputra" required />
+
+          <label>Nomor WhatsApp</label>
+          <input type="text" id="noHp" placeholder="08123456789" required />
+
+          <label>Jenis Layanan</label>
+          <select id="layanan" onchange="hitungEstimasi()">
+            <option value="cuci_kering" data-harga="5000">Cuci Kering (Rp5.000/kg)</option>
+            <option value="cuci_setrika" data-harga="7000" selected>Cuci Setrika (Rp7.000/kg)</option>
+            <option value="express" data-harga="10000">Express Kilat (Rp10.000/kg)</option>
+          </select>
+
+          <label>Berat Cucian (kg)</label>
+          <input type="number" id="berat" step="0.1" min="0.5" value="3" oninput="hitungEstimasi()" required />
+
+          <div class="est-box">
+            Estimasi Total: <strong id="estimasiHarga">Rp21.000</strong>
+          </div>
+
+          <button type="submit" class="btn-primary">Simpan Order ke Cloud</button>
+        </form>
+      </div>
+
+      <div>
+        <!-- Daftar Pesanan dari Cloud Vercel -->
+        <div class="card">
+          <h2>
+            <span>Daftar Pesanan Aktif <span class="tag tag-cloud">Supabase PostgreSQL</span></span>
+            <button class="btn-ghost" onclick="loadAllData()">Refresh Data</button>
+          </h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Pelanggan</th>
+                  <th>Layanan &amp; Berat</th>
+                  <th>Total</th>
+                  <th>Status Cucian</th>
+                  <th>Bayar</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="ordersBody">
+                <tr><td colspan="7" style="text-align:center;color:#64748b;">Memuat data dari Vercel...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Riwayat Pembayaran Kasir Lokal -->
+        <div class="card">
+          <h2>Riwayat Transaksi Kasir <span class="tag tag-local">SQLite Lokal</span></h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Struk</th>
+                  <th>Order ID</th>
+                  <th>Pelanggan</th>
+                  <th>Tagihan</th>
+                  <th>Dibayar</th>
+                  <th>Kembalian</th>
+                  <th>Metode</th>
+                </tr>
+              </thead>
+              <tbody id="paymentsBody">
+                <tr><td colspan="7" style="text-align:center;color:#64748b;">Belum ada pembayaran</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pelunasan Pembayaran -->
+  <div class="modal-backdrop" id="payModal">
+    <div class="modal">
+      <h3 style="margin-top:0;">Pelunasan Tagihan #<span id="payOrderId"></span></h3>
+      <p id="payInfo" style="font-size:0.88rem;color:#475569;"></p>
+      <label>Metode Pembayaran</label>
+      <select id="payMethod">
+        <option value="TUNAI">TUNAI</option>
+        <option value="QRIS">QRIS</option>
+      </select>
+      <label>Uang Dibayar (Rp)</label>
+      <input type="number" id="payAmount" />
+      <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end;">
+        <button class="btn-ghost" onclick="closePayModal()">Batal</button>
+        <button class="btn-success" style="padding:9px 14px;font-size:0.86rem;" onclick="submitPayment()">Proses Lunas</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const rupiah = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
+    let activePayOrder = null;
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.background = isError ? '#dc2626' : '#0f172a';
+      el.style.display = 'block';
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function hitungEstimasi() {
+      const sel = document.getElementById('layanan');
+      const harga = Number(sel.options[sel.selectedIndex].dataset.harga);
+      const berat = Number(document.getElementById('berat').value || 0);
+      document.getElementById('estimasiHarga').textContent = rupiah(Math.round(harga * berat));
+    }
+
+    // POST Order Baru via Service Lokal -> Vercel
+    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        nama_pelanggan: document.getElementById('nama').value,
+        no_hp: document.getElementById('noHp').value,
+        jenis_layanan: document.getElementById('layanan').value,
+        berat_kg: Number(document.getElementById('berat').value)
+      };
+
+      try {
+        const res = await fetch('/api/billing/buat-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        showToast('Order berhasil dikirim ke Vercel Cloud!');
+        e.target.reset();
+        hitungEstimasi();
+        loadAllData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    // PUT Update Status Cucian via Service Lokal -> Vercel
+    async function ubahStatus(id, statusBaru) {
+      try {
+        const res = await fetch(`/api/billing/update-order/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status_cucian: statusBaru })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        showToast(`Status Order #${id} diubah ke ${statusBaru} (PUT ke Vercel)`);
+        loadAllData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // Modal Pembayaran (POST Lokal -> GET + PUT Vercel)
+    function openPayModal(order) {
+      activePayOrder = order;
+      document.getElementById('payOrderId').textContent = order.id;
+      document.getElementById('payInfo').textContent = `${order.nama_pelanggan} — Total Tagihan: ${rupiah(order.total_harga)}`;
+      document.getElementById('payAmount').value = order.total_harga;
+      document.getElementById('payModal').style.display = 'flex';
+    }
+
+    function closePayModal() {
+      document.getElementById('payModal').style.display = 'none';
+      activePayOrder = null;
+    }
+
+    async function submitPayment() {
+      if (!activePayOrder) return;
+      const uang_dibayar = Number(document.getElementById('payAmount').value);
+      const metode_bayar = document.getElementById('payMethod').value;
+
+      try {
+        const res = await fetch(`/api/billing/bayar/${activePayOrder.id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uang_dibayar, metode_bayar })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        showToast(`Lunas! Kembalian ${rupiah(data.struk_lokal.kembalian)}. Status Vercel di-update!`);
+        closePayModal();
+        loadAllData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // DELETE Order via Service Lokal -> Vercel
+    async function hapusOrder(id) {
+      if (!confirm(`Yakin batalkan dan hapus Order #${id} dari Vercel & SQLite lokal?`)) return;
+      try {
+        const res = await fetch(`/api/billing/batalkan/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        showToast(`Order #${id} dihapus dari Cloud & Lokal (DELETE)`);
+        loadAllData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function loadAllData() {
+      // Ambil data orders dari Cloud via Service Lokal
+      try {
+        const resOrders = await fetch('/api/billing/orders');
+        const jsonOrders = await resOrders.json();
+        const tbody = document.getElementById('ordersBody');
+
+        if (!jsonOrders.data || jsonOrders.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Belum ada pesanan di Supabase</td></tr>';
+        } else {
+          tbody.innerHTML = jsonOrders.data.map(o => {
+            const isLunas = o.status_bayar === 'LUNAS';
+            return `
+              <tr>
+                <td><strong>#${o.id}</strong></td>
+                <td>${o.nama_pelanggan}<br><small style="color:#64748b">${o.no_hp}</small></td>
+                <td>${o.jenis_layanan.replace('_', ' ')}<br><small>${o.berat_kg} kg</small></td>
+                <td><strong>${rupiah(o.total_harga)}</strong></td>
+                <td>
+                  <select class="status-select" onchange="ubahStatus(${o.id}, this.value)">
+                    ${['DITERIMA', 'DICUCI', 'SELESAI', 'DIAMBIL'].map(st =>
+                      `<option value="${st}" ${o.status_cucian === st ? 'selected' : ''}>${st}</option>`
+                    ).join('')}
+                  </select>
+                </td>
+                <td><span class="pill ${isLunas ? 'pill-lunas' : 'pill-belum'}">${o.status_bayar}</span></td>
+                <td style="white-space:nowrap;">
+                  ${!isLunas ? `<button class="btn-success" onclick='openPayModal(${JSON.stringify(o)})'>Bayar</button>` : ''}
+                  <button class="btn-danger" onclick="hapusOrder(${o.id})">Hapus</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      } catch (err) {
+        showToast('Gagal memuat daftar order', true);
+      }
+
+      // Ambil riwayat pembayaran dari SQLite Lokal
+      try {
+        const resPay = await fetch('/api/billing/riwayat');
+        const jsonPay = await resPay.json();
+        const pbody = document.getElementById('paymentsBody');
+
+        if (!jsonPay.data || jsonPay.data.length === 0) {
+          pbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Belum ada transaksi pembayaran lokal</td></tr>';
+        } else {
+          pbody.innerHTML = jsonPay.data.map(p => `
+            <tr>
+              <td>#${p.id}</td>
+              <td>#${p.order_id}</td>
+              <td>${p.nama_pelanggan}</td>
+              <td>${rupiah(p.total_tagihan)}</td>
+              <td>${rupiah(p.uang_dibayar)}</td>
+              <td><strong>${rupiah(p.kembalian)}</strong></td>
+              <td>${p.metode_bayar}</td>
+            </tr>
+          `).join('');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    loadAllData();
+  </script>
+</body>
+</html>
