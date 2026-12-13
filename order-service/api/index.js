@@ -1,4 +1,5 @@
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const { Pool } = require('pg');
@@ -37,13 +38,9 @@ async function initDB() {
 }
 initDB().catch(console.error);
 
-// Health check
+// Tampilkan halaman web kasir saat link Vercel dibuka
 app.get('/', (req, res) => {
-  res.json({
-    service: 'Order & Laundry Service (Cloud - Vercel)',
-    status: 'active',
-    tarif_per_kg: TARIF_LAYANAN
-  });
+  res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
 // [GET] Ambil semua pesanan laundry

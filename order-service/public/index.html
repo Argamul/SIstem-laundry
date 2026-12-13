@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Kasir Laundry Kiloan</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      background: var(--card); padding: 20px 24px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 20px;
+    }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header p { margin: 5px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: 330px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; margin-bottom: 20px;
+    }
+    .card h2 {
+      margin: 0 0 14px; font-size: 1.05rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin: 10px 0 5px; }
+    input, select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.9rem; background: #fff;
+    }
+    .est-box {
+      margin-top: 12px; padding: 10px 12px; background: #f8fafc;
+      border: 1px dashed #cbd5e1; border-radius: 8px; font-size: 0.9rem;
+    }
+    button {
+      cursor: pointer; border: none; border-radius: 8px; padding: 9px 14px;
+      font-weight: 600; font-size: 0.86rem; transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 14px; padding: 11px; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; padding: 6px 10px; font-size: 0.78rem; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 6px 10px; font-size: 0.78rem; }
+    .btn-ghost { background: #e2e8f0; color: var(--text); padding: 6px 10px; font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .pill-lunas { background: #dcfce7; color: #166534; }
+    .pill-belum { background: #fee2e2; color: #991b1b; }
+    select.status-select { padding: 4px 6px; font-size: 0.8rem; width: auto; }
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 0.88rem; display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.18); max-width: 380px; z-index: 99;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      display: none; align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal { background: #fff; padding: 22px; border-radius: 12px; width: 92%; max-width: 380px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Sistem Kasir Laundry Kiloan</h1>
+      <p>Pencatatan pesanan, status pengerjaan cucian, dan pembayaran kasir</p>
+    </header>
+
+    <div class="grid">
+      <!-- Form Input Order Baru -->
+      <div class="card">
+        <h2>Input Order Baru</h2>
+        <form id="orderForm">
+          <label>Nama Pelanggan</label>
+          <input type="text" id="nama" placeholder="Contoh: Arga Saputra" required />
+
+          <label>Nomor WhatsApp</label>
+          <input type="text" id="noHp" placeholder="08123456789" required />
+
+          <label>Jenis Layanan</label>
+          <select id="layanan" onchange="hitungEstimasi()">
+            <option value="cuci_kering" data-harga="5000">Cuci Kering (Rp5.000/kg)</option>
+            <option value="cuci_setrika" data-harga="7000" selected>Cuci Setrika (Rp7.000/kg)</option>
+            <option value="express" data-harga="10000">Express Kilat (Rp10.000/kg)</option>
+          </select>
+
+          <label>Berat Cucian (kg)</label>
+          <input type="number" id="berat" step="0.1" min="0.5" value="3" oninput="hitungEstimasi()" required />
+
+          <div class="est-box">
+            Estimasi Total: <strong id="estimasiHarga">Rp21.000</strong>
+          </div>
+
+          <button type="submit" class="btn-primary">Simpan Pesanan</button>
+        </form>
+      </div>
+
+      <div>
+        <!-- Daftar Pesanan Aktif -->
+        <div class="card">
+          <h2>
+            <span>Daftar Pesanan Aktif</span>
+            <button class="btn-ghost" onclick="loadAllData()">Refresh Data</button>
+          </h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Pelanggan</th>
+                  <th>Layanan &amp; Berat</th>
+                  <th>Total</th>
+                  <th>Status Cucian</th>
+                  <th>Bayar</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="ordersBody">
+                <tr><td colspan="7" style="text-align:center;color:#64748b;">Memuat data pesanan...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Riwayat Transaksi Kasir -->
+        <div class="card">
+          <h2>Riwayat Transaksi Kasir</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Order ID</th>
+                  <th>Pelanggan</th>
+                  <th>Tagihan</th>
+                  <th>Dibayar</th>
+                  <th>Kembalian</th>
+                  <th>Metode</th>
+                </tr>
+              </thead>
+              <tbody id="paymentsBody">
+                <tr><td colspan="7" style="text-align:center;color:#64748b;">Belum ada riwayat transaksi</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pelunasan Pembayaran -->
+  <div class="modal-backdrop" id="payModal">
+    <div class="modal">
+      <h3 style="margin-top:0;">Pelunasan Tagihan #<span id="payOrderId"></span></h3>
+      <p id="payInfo" style="font-size:0.88rem;color:#475569;"></p>
+      <label>Metode Pembayaran</label>
+      <select id="payMethod">
+        <option value="TUNAI">TUNAI</option>
+        <option value="QRIS">QRIS</option>
+      </select>
+      <label>Uang Dibayar (Rp)</label>
+      <input type="number" id="payAmount" />
+      <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end;">
+        <button class="btn-ghost" onclick="closePayModal()">Batal</button>
+        <button class="btn-success" style="padding:9px 14px;font-size:0.86rem;" onclick="submitPayment()">Proses Lunas</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const rupiah = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
+    const isLocalBilling = window.location.port === '4000';
+    let activePayOrder = null;
+
+    function getSavedReceipts() {
+      try {
+        return JSON.parse(localStorage.getItem('laundry_receipts') || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveReceipt(orderId, detail) {
+      const receipts = getSavedReceipts();
+      receipts[orderId] = detail;
+      localStorage.setItem('laundry_receipts', JSON.stringify(receipts));
+    }
+
+    function removeReceipt(orderId) {
+      const receipts = getSavedReceipts();
+      delete receipts[orderId];
+      localStorage.setItem('laundry_receipts', JSON.stringify(receipts));
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.background = isError ? '#dc2626' : '#0f172a';
+      el.style.display = 'block';
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function hitungEstimasi() {
+      const sel = document.getElementById('layanan');
+      const harga = Number(sel.options[sel.selectedIndex].dataset.harga);
+      const berat = Number(document.getElementById('berat').value || 0);
+      document.getElementById('estimasiHarga').textContent = rupiah(Math.round(harga * berat));
+    }
+
+    // Simpan Order Baru
+    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        nama_pelanggan: document.getElementById('nama').value,
+        no_hp: document.getElementById('noHp').value,
+        jenis_layanan: document.getElementById('layanan').value,
+        berat_kg: Number(document.getElementById('berat').value)
+      };
+
+      const endpoint = isLocalBilling ? '/api/billing/buat-order' : '/api/orders';
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        showToast('Pesanan baru berhasil disimpan!');
+        e.target.reset();
+        hitungEstimasi();
+        loadAllData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    // Ubah Status Cucian
+    async function ubahStatus(id, statusBaru) {
+      const endpoint = isLocalBilling ? `/api/billing/update-order/${id}` : `/api/orders/${id}`;
+      try {
+        const res = await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status_cucian: statusBaru })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        showToast(`Status pesanan #${id} diperbarui menjadi ${statusBaru}`);
+        loadAllData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // Modal Pembayaran
+    function openPayModal(order) {
+      activePayOrder = order;
+      document.getElementById('payOrderId').textContent = order.id;
+      document.getElementById('payInfo').textContent = `${order.nama_pelanggan} — Total Tagihan: ${rupiah(order.total_harga)}`;
+      document.getElementById('payAmount').value = order.total_harga;
+      document.getElementById('payModal').style.display = 'flex';
+    }
+
+    function closePayModal() {
+      document.getElementById('payModal').style.display = 'none';
+      activePayOrder = null;
+    }
+
+    async function submitPayment() {
+      if (!activePayOrder) return;
+      const uang_dibayar = Number(document.getElementById('payAmount').value);
+      const metode_bayar = document.getElementById('payMethod').value;
+
+      if (!uang_dibayar || uang_dibayar < activePayOrder.total_harga) {
+        showToast(`Uang bayar kurang. Total tagihan: ${rupiah(activePayOrder.total_harga)}`, true);
+        return;
+      }
+
+      const kembalian = uang_dibayar - activePayOrder.total_harga;
+
+      try {
+        if (isLocalBilling) {
+          const res = await fetch(`/api/billing/bayar/${activePayOrder.id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uang_dibayar, metode_bayar })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message);
+        } else {
+          const res = await fetch(`/api/orders/${activePayOrder.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status_cucian: 'SELESAI', status_bayar: 'LUNAS' })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message);
+          saveReceipt(activePayOrder.id, { uang_dibayar, kembalian, metode_bayar });
+        }
+
+        showToast(`Pembayaran lunas! Kembalian ${rupiah(kembalian)}`);
+        closePayModal();
+        loadAllData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // Hapus Order
+    async function hapusOrder(id) {
+      if (!confirm(`Yakin batalkan dan hapus Pesanan #${id}?`)) return;
+      const endpoint = isLocalBilling ? `/api/billing/batalkan/${id}` : `/api/orders/${id}`;
+      try {
+        const res = await fetch(endpoint, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        removeReceipt(id);
+        showToast(`Pesanan #${id} berhasil dihapus`);
+        loadAllData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function loadAllData() {
+      const ordersEndpoint = isLocalBilling ? '/api/billing/orders' : '/api/orders';
+      let ordersList = [];
+
+      try {
+        const resOrders = await fetch(ordersEndpoint);
+        const jsonOrders = await resOrders.json();
+        ordersList = jsonOrders.data || [];
+        const tbody = document.getElementById('ordersBody');
+
+        if (ordersList.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Belum ada pesanan</td></tr>';
+        } else {
+          tbody.innerHTML = ordersList.map(o => {
+            const isLunas = o.status_bayar === 'LUNAS';
+            return `
+              <tr>
+                <td><strong>#${o.id}</strong></td>
+                <td>${o.nama_pelanggan}<br><small style="color:#64748b">${o.no_hp}</small></td>
+                <td>${o.jenis_layanan.replace('_', ' ')}<br><small>${o.berat_kg} kg</small></td>
+                <td><strong>${rupiah(o.total_harga)}</strong></td>
+                <td>
+                  <select class="status-select" onchange="ubahStatus(${o.id}, this.value)">
+                    ${['DITERIMA', 'DICUCI', 'SELESAI', 'DIAMBIL'].map(st =>
+                      `<option value="${st}" ${o.status_cucian === st ? 'selected' : ''}>${st}</option>`
+                    ).join('')}
+                  </select>
+                </td>
+                <td><span class="pill ${isLunas ? 'pill-lunas' : 'pill-belum'}">${o.status_bayar}</span></td>
+                <td style="white-space:nowrap;">
+                  ${!isLunas ? `<button class="btn-success" onclick='openPayModal(${JSON.stringify(o)})'>Bayar</button>` : ''}
+                  <button class="btn-danger" onclick="hapusOrder(${o.id})">Hapus</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      } catch (err) {
+        showToast('Gagal memuat daftar pesanan', true);
+      }
+
+      // Render Riwayat Transaksi Kasir
+      const pbody = document.getElementById('paymentsBody');
+      if (isLocalBilling) {
+        try {
+          const resPay = await fetch('/api/billing/riwayat');
+          const jsonPay = await resPay.json();
+          const payList = jsonPay.data || [];
+          if (payList.length === 0) {
+            pbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Belum ada riwayat transaksi</td></tr>';
+          } else {
+            pbody.innerHTML = payList.map((p, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>#${p.order_id}</td>
+                <td>${p.nama_pelanggan}</td>
+                <td>${rupiah(p.total_tagihan)}</td>
+                <td>${rupiah(p.uang_dibayar)}</td>
+                <td><strong>${rupiah(p.kembalian)}</strong></td>
+                <td>${p.metode_bayar}</td>
+              </tr>
+            `).join('');
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      } else {
+        const receipts = getSavedReceipts();
+        const paidOrders = ordersList.filter(o => o.status_bayar === 'LUNAS');
+        if (paidOrders.length === 0) {
+          pbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Belum ada riwayat transaksi</td></tr>';
+        } else {
+          pbody.innerHTML = paidOrders.map((o, idx) => {
+            const rec = receipts[o.id] || {
+              uang_dibayar: o.total_harga,
+              kembalian: 0,
+              metode_bayar: 'TUNAI'
+            };
+            return `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>#${o.id}</td>
+                <td>${o.nama_pelanggan}</td>
+                <td>${rupiah(o.total_harga)}</td>
+                <td>${rupiah(rec.uang_dibayar)}</td>
+                <td><strong>${rupiah(rec.kembalian)}</strong></td>
+                <td>${rec.metode_bayar}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    loadAllData();
+  </script>
+</body>
+</html>
